@@ -4,7 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Retest index</title>
-<meta name="robots" content="noindex"><meta name="claude:search" content="A quick finder for vocabulary and unit word tests, sorted by subject, semester and level. Each unit's test opens as a one-page PDF ready to print, with the whole test and the answer key one tap away. Coloured subject chips, a search box and recently printed shortcuts, in the style of a class prep tool.">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#E2553F">
+<link rel="icon" href="favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Retest"><meta name="claude:search" content="A quick finder for vocabulary and unit word tests, sorted by subject, semester and level. Each unit's test opens as a one-page PDF ready to print, with the whole test and the answer key one tap away. Coloured subject chips, a search box and recently printed shortcuts, in the style of a class prep tool.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -48,11 +54,17 @@ h1{font-size:clamp(28px,4.4vw,40px);font-weight:800;line-height:1.05;margin:0;le
 .lang{display:inline-flex;border-radius:999px;background:rgba(0,0,0,.2);padding:4px;gap:2px}
 .lang button{min-height:38px;min-width:58px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--bt);font:700 14px Inter,'Noto Sans KR',sans-serif;cursor:pointer}
 .lang button[aria-pressed=true]{background:var(--bt);color:var(--band)}
+.tr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#inst{min-height:46px;padding:0 18px;border:0;border-radius:999px;background:var(--bt);color:var(--band);font:700 14px Inter,'Noto Sans KR',sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+#inst[hidden]{display:none}
+#itip{background:var(--bt);color:var(--band);border-radius:14px;padding:10px 14px;font-size:14px;margin:0 0 14px}
+#itip[hidden]{display:none}
 @media(max-width:600px){.row{grid-template-columns:1fr;gap:6px}.lab{padding-top:0}.panel{padding:14px}}
 </style>
 <header class="band" id="band">
  <div class="wrap">
-  <div class="top"><h1 id="h1">Retest index</h1><div class="lang" role="group" aria-label="Language / 언어"><button data-lang="en" aria-pressed="true">ENG</button><button data-lang="ko" aria-pressed="false">KOR</button></div></div>
+  <div class="top"><h1 id="h1">Retest index</h1><div class="tr"><button id="inst" hidden>Install app</button><div class="lang" role="group" aria-label="Language / 언어"><button data-lang="en" aria-pressed="true">ENG</button><button data-lang="ko" aria-pressed="false">KOR</button></div></div></div>
+  <p id="itip" hidden></p>
   <p class="sub" id="sub">Word tests, ready to print one unit at a time.</p>
   <div class="panel">
    <div class="row"><div class="lab" data-t="semester">Semester</div><div class="chips" id="sem"></div></div>
@@ -137,7 +149,7 @@ const NOTE={'db-LK':['No word test for Debate LK. Not needed.','토론 LK는 단
 function applyLang(){const i=ko()?1:0;document.documentElement.lang=ko()?'ko':'en';
  document.querySelectorAll('[data-t]').forEach(el=>{el.innerHTML=TX[el.dataset.t][i]});
  $('q').placeholder=TX.ph[i];$('q').setAttribute('aria-label',TX.search[i]);$('qx').setAttribute('aria-label',TX.clear[i]);
- $('h1').textContent=L('Retest index','재시험 인덱스');
+ $('h1').textContent=L('Retest index','재시험 인덱스');$('inst').textContent=L('Install app','앱 설치');
  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===(st.lang||'en')))}
 const $=s=>document.getElementById(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -208,6 +220,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-s],[data-s
 $('q').value=st.q;$('q').addEventListener('input',e=>{st.q=e.target.value;render()});
 $('qx').addEventListener('click',()=>{st.q='';$('q').value='';render();$('q').focus()});
 render();
+let dp=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;if(!standalone)$('inst').hidden=false});
+addEventListener('appinstalled',()=>{$('inst').hidden=true;$('itip').hidden=true;dp=null});
+if(ios&&!standalone)$('inst').hidden=false;
+$('inst').addEventListener('click',async()=>{
+ if(dp){dp.prompt();try{await dp.userChoice}catch(e){}dp=null;$('inst').hidden=true;return}
+ $('itip').textContent=ios?L('On iPad or iPhone: tap Share, then Add to Home Screen.','iPad/iPhone: 공유 버튼을 누른 뒤 "홈 화면에 추가"를 선택하세요.'):L('Use the install icon at the right end of Chrome or Edge’s address bar.','Chrome 또는 Edge 주소창 오른쪽 끝의 설치 아이콘을 누르세요.');$('itip').hidden=!$('itip').hidden});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
